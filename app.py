@@ -112,17 +112,16 @@ with st.sidebar:
     
 
     page = st.radio(
-        "NAVIGATION",
-        [
-            "Command Center",
-            "Air Intelligence",
-            "AI Predictions",
-            "Geo Intelligence",
-            "EcoImpact Simulator",
-            "AI Recommendations",
-            "Data Studio",
-            "Live Air Quality"
-        ]
+        
+"NAVIGATION",
+[
+    "Command Center",
+    "Air Intelligence",
+    "AI Predictions",
+    "Geo Intelligence",
+    "Advanced Analytics",
+    "AI Recommendations"
+]
     )
 
     st.divider()
@@ -325,6 +324,7 @@ elif page == "Air Intelligence":
 
 # ---------------- AI PREDICTIONS ----------------
 
+
 elif page == "AI Predictions":
 
     st.markdown("### 🤖 AI Pollution Predictions")
@@ -348,7 +348,6 @@ elif page == "AI Predictions":
                 forecast_df["Predicted_AQI"]
             )
 
-            # MODEL PERFORMANCE
             st.markdown("#### 🎯 Model Performance")
 
             m1, m2, m3 = st.columns(3)
@@ -534,16 +533,72 @@ elif page == "AI Predictions":
                 "Check that forecast_engine.py is saved and "
                 "train_and_forecast() returns the expected result."
             )
-# ---------------- GEO INTELLIGENCE ----------------
 
-if page == "Geo Intelligence":
-    st.subheader("🗺️ Environmental Geo Intelligence")
+elif page == "Water Intelligence":
 
-    st.caption(
-        "Interactive pollution overview across six Indian cities. "
-        "The historical pollution readings are synthetic demo data."
+    st.markdown("### 💧 Water Intelligence")
+    st.caption("Water quality monitoring | Synthetic demonstration data")
+
+    # Generate illustrative water quality data
+    water_df = pd.DataFrame({
+        "Water Source": [
+            "River", "Groundwater", "Lake",
+            "River", "Groundwater", "Lake"
+        ],
+        "pH": [7.2, 7.8, 6.8, 8.1, 7.4, 6.5],
+        "Turbidity (NTU)": [4.2, 2.1, 8.5, 6.8, 3.0, 9.2],
+        "Dissolved Oxygen (mg/L)": [7.1, 6.5, 5.2, 6.0, 7.3, 4.8],
+        "TDS (mg/L)": [280, 420, 190, 350, 480, 220]
+    })
+
+    st.markdown("#### 📊 Water Quality Overview")
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    c1.metric("Average pH", f"{water_df['pH'].mean():.2f}")
+    c2.metric("Average Turbidity", f"{water_df['Turbidity (NTU)'].mean():.1f} NTU")
+    c3.metric("Average DO", f"{water_df['Dissolved Oxygen (mg/L)'].mean():.1f} mg/L")
+    c4.metric("Average TDS", f"{water_df['TDS (mg/L)'].mean():.0f} mg/L")
+
+    st.markdown("#### 🔬 Water Parameter Analysis")
+
+    parameter = st.selectbox(
+        "Select water quality parameter",
+        ["pH", "Turbidity (NTU)", "Dissolved Oxygen (mg/L)", "TDS (mg/L)"]
     )
 
+    fig = px.bar(
+        water_df,
+        x="Water Source",
+        y=parameter,
+        color="Water Source",
+        title=f"{parameter} across Demonstration Water Samples"
+    )
+
+    fig.update_layout(template="plotly_dark", height=400)
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.markdown("#### 📋 Sample-Level Water Data")
+    st.dataframe(water_df, use_container_width=True)
+
+    st.info(
+        "These are synthetic demonstration values, not actual water "
+        "sampling results. Water safety cannot be determined from these "
+        "indicators alone; laboratory testing is required."
+    )
+# ---------------- GEO INTELLIGENCE ----------------
+
+
+if page == "Geo Intelligence":
+
+    st.markdown("### 🗺️ Environmental Geo Intelligence")
+
+    st.caption(
+        "Explore environmental pollution patterns across six Indian cities. "
+        "Historical pollution readings are synthetic demonstration data."
+    )
+
+    # CITY COORDINATES
     city_coordinates = {
         "Meerut": (28.9845, 77.7064),
         "Delhi": (28.6139, 77.2090),
@@ -553,10 +608,12 @@ if page == "Geo Intelligence":
         "Dehradun": (30.3165, 78.0322)
     }
 
+    # CITY-WISE ENVIRONMENTAL DATA
     city_map_data = (
         df.groupby("City")
         .agg(
             Average_AQI=("AQI", "mean"),
+            Maximum_AQI=("AQI", "max"),
             Average_PM25=("PM2.5", "mean"),
             Average_PM10=("PM10", "mean")
         )
@@ -571,6 +628,44 @@ if page == "Geo Intelligence":
         lambda x: city_coordinates[x][1]
     )
 
+    city_map_data = city_map_data.sort_values(
+        "Average_AQI",
+        ascending=False
+    )
+
+    # POLLUTION HOTSPOT ANALYSIS
+    highest_city = city_map_data.iloc[0]
+    lowest_city = city_map_data.iloc[-1]
+
+    st.markdown("#### 🔍 Environmental Overview")
+
+    k1, k2, k3, k4 = st.columns(4)
+
+    k1.metric(
+        "Cities Monitored",
+        len(city_map_data)
+    )
+
+    k2.metric(
+        "Highest Average AQI",
+        f"{highest_city['Average_AQI']:.1f}",
+        delta=str(highest_city["City"])
+    )
+
+    k3.metric(
+        "Lowest Average AQI",
+        f"{lowest_city['Average_AQI']:.1f}",
+        delta=str(lowest_city["City"])
+    )
+
+    k4.metric(
+        "Overall Average AQI",
+        f"{city_map_data['Average_AQI'].mean():.1f}"
+    )
+
+    # INTERACTIVE GEOGRAPHICAL MAP
+    st.markdown("#### 🌍 Interactive Pollution Map")
+
     fig = px.scatter_geo(
         city_map_data,
         lat="Latitude",
@@ -580,6 +675,7 @@ if page == "Geo Intelligence":
         hover_name="City",
         hover_data={
             "Average_AQI": ":.1f",
+            "Maximum_AQI": ":.1f",
             "Average_PM25": ":.1f",
             "Average_PM10": ":.1f",
             "Latitude": False,
@@ -587,7 +683,8 @@ if page == "Geo Intelligence":
         },
         color_continuous_scale="RdYlGn_r",
         projection="natural earth",
-        title="Pollution Across Indian Cities"
+        title="Environmental Pollution Across Indian Cities",
+        size_max=35
     )
 
     fig.update_geos(
@@ -599,63 +696,158 @@ if page == "Geo Intelligence":
         showocean=True,
         oceancolor="#071510",
         showcountries=True,
-        countrycolor="#496657"
+        countrycolor="#496657",
+        showcoastlines=True,
+        coastlinecolor="#496657"
     )
 
     fig.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font_color="#E8F5EE",
-        height=550
+        height=550,
+        margin=dict(l=10, r=10, t=55, b=10),
+        coloraxis_colorbar_title="Average AQI"
     )
 
     st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### 📊 City Pollution Ranking")
+    # CITY COMPARISON
+    st.markdown("#### 📊 City Pollution Comparison")
 
-    ranking = city_map_data.sort_values(
-        "Average_AQI",
+    pollutant_choice = st.selectbox(
+        "Choose pollutant for comparison",
+        [
+            "Average AQI",
+            "Average PM2.5",
+            "Average PM10"
+        ]
+    )
+
+    pollutant_columns = {
+        "Average AQI": "Average_AQI",
+        "Average PM2.5": "Average_PM25",
+        "Average PM10": "Average_PM10"
+    }
+
+    selected_column = pollutant_columns[pollutant_choice]
+
+    comparison_data = city_map_data.sort_values(
+        selected_column,
         ascending=False
+    )
+
+    fig_compare = px.bar(
+        comparison_data,
+        x="City",
+        y=selected_column,
+        color=selected_column,
+        color_continuous_scale="RdYlGn_r",
+        text_auto=".1f",
+        title=f"{pollutant_choice} Across Cities"
+    )
+
+    fig_compare.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        height=400,
+        xaxis_title="City",
+        yaxis_title=pollutant_choice,
+        showlegend=False
+    )
+
+    st.plotly_chart(fig_compare, use_container_width=True)
+
+    # HOTSPOT RANKING
+    st.markdown("#### 🚨 Pollution Hotspot Ranking")
+
+    ranking = city_map_data.copy()
+
+    ranking["Rank"] = range(1, len(ranking) + 1)
+
+    ranking["Illustrative Status"] = ranking[
+        "Average_AQI"
+    ].apply(
+        lambda x:
+            "Good" if x <= 50
+            else "Satisfactory" if x <= 100
+            else "Moderate" if x <= 200
+            else "Poor" if x <= 300
+            else "Very Poor" if x <= 400
+            else "Severe"
     )
 
     st.dataframe(
         ranking[
-            ["City", "Average_AQI", "Average_PM25", "Average_PM10"]
+            [
+                "Rank",
+                "City",
+                "Average_AQI",
+                "Average_PM25",
+                "Average_PM10",
+                "Illustrative Status"
+            ]
         ].round(2),
         use_container_width=True,
         hide_index=True
     )
 
+    # TOP POLLUTION HOTSPOTS
+    st.markdown("#### 🔥 Top 3 Pollution Hotspots")
+
+    top_three = city_map_data.head(3)
+
+    hotspot_cols = st.columns(3)
+
+    for index, (_, row) in enumerate(top_three.iterrows()):
+        with hotspot_cols[index]:
+            st.metric(
+                f"#{index + 1} {row['City']}",
+                f"{row['Average_AQI']:.1f}",
+                "Average AQI"
+            )
+
     st.info(
-        "Map markers represent approximate city locations. "
-        "Pollution readings are synthetic and are not actual "
-        "measurements from these locations."
+        "Map markers show approximate city locations. All historical "
+        "pollution values are synthetic demonstration data, not actual "
+        "monitoring-station measurements. Status labels are illustrative "
+        "and should not be interpreted as official live AQI readings."
     )
 
 elif page == "EcoImpact Simulator":
-    st.subheader("🌱 EcoImpact Scenario Simulator")
-    st.write("Explore how hypothetical changes in pollution-related activities affect an illustrative AQI estimate.")
+
+    st.markdown("### 🌱 EcoImpact Scenario Simulator")
+
+    st.caption(
+        "Explore hypothetical environmental interventions "
+        "and their illustrative impact on AQI."
+    )
+
+    baseline_aqi = float(latest["AQI"])
+
+    st.markdown("#### ⚙️ Configure Your Intervention")
 
     col1, col2 = st.columns(2)
 
     with col1:
         traffic_reduction = st.slider(
-            "Traffic emission reduction (%)",
+            "🚗 Traffic emission reduction (%)",
             0, 100, 20
         )
+
         industry_reduction = st.slider(
-            "Industrial emission reduction (%)",
+            "🏭 Industrial emission reduction (%)",
             0, 100, 15
         )
 
     with col2:
         green_increase = st.slider(
-            "Green cover improvement (%)",
+            "🌳 Green cover improvement (%)",
             0, 100, 10
         )
 
-    baseline_aqi = float(latest["AQI"])
-
+    # ILLUSTRATIVE SCENARIO MODEL
     estimated_reduction = (
         traffic_reduction * 0.25
         + industry_reduction * 0.45
@@ -667,18 +859,31 @@ elif page == "EcoImpact Simulator":
         baseline_aqi * (1 - estimated_reduction / 100)
     )
 
-    metric1, metric2, metric3 = st.columns(3)
+    improvement = baseline_aqi - simulated_aqi
 
-    metric1.metric("Current AQI", f"{baseline_aqi:.1f}")
-    metric2.metric("Scenario AQI", f"{simulated_aqi:.1f}")
-    metric3.metric(
-        "Estimated Change",
-        f"{baseline_aqi - simulated_aqi:.1f}",
-        delta=f"-{estimated_reduction:.1f}%"
+    st.markdown("#### 📊 Scenario Impact")
+
+    m1, m2, m3 = st.columns(3)
+
+    m1.metric(
+        "Baseline AQI",
+        f"{baseline_aqi:.1f}"
     )
 
+    m2.metric(
+        "Simulated AQI",
+        f"{simulated_aqi:.1f}",
+        delta=f"{simulated_aqi - baseline_aqi:.1f}"
+    )
+
+    m3.metric(
+        "Illustrative Reduction",
+        f"{estimated_reduction:.1f}%"
+    )
+
+    # VISUAL COMPARISON
     scenario_df = pd.DataFrame({
-        "Scenario": ["Current", "Simulated"],
+        "Scenario": ["Current Environment", "Intervention Scenario"],
         "AQI": [baseline_aqi, simulated_aqi]
     })
 
@@ -687,15 +892,197 @@ elif page == "EcoImpact Simulator":
         x="Scenario",
         y="AQI",
         color="Scenario",
-        title="Current vs Hypothetical Scenario"
+        text_auto=".1f",
+        title="Current vs Simulated Environmental Conditions",
+        color_discrete_map={
+            "Current Environment": "#e76f51",
+            "Intervention Scenario": "#54d98c"
+        }
     )
+
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        height=400,
+        showlegend=False
+    )
+
     st.plotly_chart(fig, use_container_width=True)
 
-    st.warning(
-        "This is an illustrative scenario calculator using assumed weights, "
-        "not a scientifically validated emissions model. It does not establish "
-        "causal effects between these interventions and AQI."
+    # INTERVENTION BREAKDOWN
+    st.markdown("#### 🎯 Intervention Breakdown")
+
+    intervention_df = pd.DataFrame({
+        "Intervention": [
+            "Traffic Reduction",
+            "Industrial Reduction",
+            "Green Cover Improvement"
+        ],
+        "Selected Level (%)": [
+            traffic_reduction,
+            industry_reduction,
+            green_increase
+        ],
+        "Model Weight (%)": [25, 45, 10]
+    })
+
+    fig2 = px.bar(
+        intervention_df,
+        x="Intervention",
+        y="Selected Level (%)",
+        color="Intervention",
+        title="Selected Environmental Interventions"
     )
+
+    fig2.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        height=380,
+        showlegend=False
+    )
+
+    st.plotly_chart(fig2, use_container_width=True)
+
+    # SCENARIO REPORT
+    st.markdown("#### 📝 Environmental Impact Report")
+
+    st.write(
+        f"""
+        - Monitoring city: **{selected_city}**
+        - Baseline AQI: **{baseline_aqi:.1f}**
+        - Simulated AQI: **{simulated_aqi:.1f}**
+        - Illustrative AQI reduction: **{improvement:.1f} units**
+        - Traffic intervention: **{traffic_reduction}%**
+        - Industrial intervention: **{industry_reduction}%**
+        - Green cover intervention: **{green_increase}%**
+        """
+    )
+
+    st.warning(
+        "This simulator uses illustrative assumed weights, not a "
+        "scientifically validated emissions or atmospheric model. "
+        "The scenario is hypothetical and does not predict actual "
+        "changes in pollution."
+    )
+
+
+elif page == "Advanced Analytics":
+
+    st.subheader("📊 Advanced Air Quality Analytics")
+    st.caption("Explore pollution trends, pollutant relationships and unusual changes.")
+
+    selected_analytics_city = st.selectbox(
+        "Select City",
+        sorted(df["City"].dropna().unique()),
+        key="analytics_city"
+    )
+
+    analytics_df = df[
+        df["City"] == selected_analytics_city
+    ].copy()
+
+    analytics_df["Date"] = pd.to_datetime(
+        analytics_df["Date"], errors="coerce"
+    )
+
+    for col in ["AQI", "PM2.5", "PM10"]:
+        analytics_df[col] = pd.to_numeric(
+            analytics_df[col], errors="coerce"
+        )
+
+    analytics_df = (
+        analytics_df.dropna(subset=["Date", "AQI", "PM2.5", "PM10"])
+        .sort_values("Date")
+    )
+
+    if analytics_df.empty:
+        st.warning("No valid observations available for this city.")
+
+    else:
+        # KPI METRICS
+        c1, c2, c3 = st.columns(3)
+
+        c1.metric("Average AQI", f"{analytics_df['AQI'].mean():.1f}")
+        c2.metric("Maximum AQI", f"{analytics_df['AQI'].max():.1f}")
+        c3.metric("Average PM2.5", f"{analytics_df['PM2.5'].mean():.1f}")
+
+        st.divider()
+
+        # POLLUTION TREND
+        st.markdown("### 📈 Pollution Trend")
+
+        trend_df = analytics_df.set_index("Date")[["AQI"]]
+
+        st.line_chart(
+            trend_df,
+            height=350,
+            use_container_width=True
+        )
+
+        # POLLUTANT ANALYSIS
+        st.markdown("### 🌫️ Pollutant Analysis")
+
+        pollutant = st.selectbox(
+            "Choose pollutant",
+            ["PM2.5", "PM10"],
+            key="analytics_pollutant"
+        )
+
+        st.area_chart(
+            analytics_df.set_index("Date")[[pollutant]],
+            height=300,
+            use_container_width=True
+        )
+
+        # CORRELATION
+        st.markdown("### 🔬 Pollutant Correlation")
+
+        correlation = analytics_df[
+            ["AQI", "PM2.5", "PM10"]
+        ].corr()
+
+        st.dataframe(
+            correlation.round(2),
+            use_container_width=True
+        )
+
+        # ANOMALY DETECTION
+        st.markdown("### 🚨 Pollution Spike Detection")
+
+        mean_aqi = analytics_df["AQI"].mean()
+        std_aqi = analytics_df["AQI"].std()
+
+        if pd.isna(std_aqi) or std_aqi == 0:
+            anomalies = analytics_df.iloc[0:0].copy()
+        else:
+            anomalies = analytics_df[
+                analytics_df["AQI"] > mean_aqi + 2 * std_aqi
+            ]
+
+        st.metric(
+            "Unusual Pollution Days",
+            len(anomalies)
+        )
+
+        if not anomalies.empty:
+            st.dataframe(
+                anomalies[
+                    ["Date", "City", "AQI", "PM2.5", "PM10"]
+                ],
+                use_container_width=True,
+                hide_index=True
+            )
+        else:
+            st.success("No unusual pollution spikes detected.")
+
+        st.caption(
+            "Historical observations currently use synthetic demonstration "
+            "data. Correlations do not establish causation, and detected "
+            "spikes are statistical flags rather than verified pollution events."
+        )
+
 
 elif page == "AI Recommendations":
     st.subheader("🤖 Environmental Action Recommendations")
